@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Konumumu Göster</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: system-ui, Arial, sans-serif;
+        background: linear-gradient(135deg, #2b5876, #4e4376);
+        color: white;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .card {
+        background: rgba(0,0,0,0.3);
+        padding: 25px;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 420px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    h1 {
+        margin-bottom: 20px;
+        font-size: 26px;
+    }
+
+    button {
+        width: 100%;
+        padding: 14px;
+        font-size: 20px;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        background: #00c6ff;
+        color: #000;
+        font-weight: bold;
+    }
+
+    button:active {
+        transform: scale(0.97);
+    }
+
+    .info {
+        margin-top: 20px;
+        font-size: 18px;
+        line-height: 1.6;
+    }
+
+    a {
+        display: inline-block;
+        margin-top: 15px;
+        color: #00ffcc;
+        font-size: 18px;
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .loading {
+        margin-top: 15px;
+        font-size: 16px;
+        opacity: 0.8;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="card">
+    <h1>📍 Konum Bilgim</h1>
+    <button onclick="getLocation()">Konumu Al</button>
+    <div id="result" class="info"></div>
+</div>
+
+<script>
+function getLocation() {
+    const result = document.getElementById("result");
+    result.innerHTML = '<div class="loading">Konum alınıyor...</div>';
+
+    if (!navigator.geolocation) {
+        result.innerText = "Tarayıcınız konum özelliğini desteklemiyor.";
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(success, error, {
+        enableHighAccuracy: true
+    });
+}
+
+function success(position) {
+    const lat = position.coords.latitude;
+    const lon = position.coords.longitude;
+
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+        .then(res => res.json())
+        .then(data => {
+            const address = data.address || {};
+            const city =
+                address.city ||
+                address.town ||
+                address.village ||
+                "Bilinmiyor";
+            const district =
+                address.suburb ||
+                address.county ||
+                address.state_district ||
+                "Bilinmiyor";
+
+            document.getElementById("result").innerHTML = `
+                <p>🏙 <b>Şehir:</b> ${city}</p>
+                <p>📌 <b>İlçe:</b> ${district}</p>
+                <p>🌍 <b>Enlem:</b> ${lat.toFixed(6)}</p>
+                <p>🌍 <b>Boylam:</b> ${lon.toFixed(6)}</p>
+                <a href="https://www.google.com/maps?q=${lat},${lon}" target="_blank">
+                    🗺 Haritada Aç
+                </a>
+            `;
+        })
+        .catch(() => {
+            document.getElementById("result").innerText =
+                "Adres bilgisi alınamadı.";
+        });
+}
+
+function error() {
+    document.getElementById("result").innerText =
+        "Konum izni verilmedi veya alınamadı.";
+}
+</script>
+
+</body>
+</html>
